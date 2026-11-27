@@ -8,7 +8,7 @@ class Token {
 public:
     TokenType type;
     std::string str_val;
-    Token(TokenType t, std::string v) : type(t), str_val {}
+    Token(TokenType t, std::string v) : type(t), str_val(v) {}
     virtual ~Token() = default;
 };
 
