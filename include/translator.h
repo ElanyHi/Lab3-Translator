@@ -68,7 +68,8 @@ inline MyVector<std::shared_ptr<Token>> tokenize(const std::string& expr) {
         if (c == '+' || c == '-' || c == '*' || c == '/') {
             bool is_unary = false;
             if (c == '+' || c == '-') {
-                if (tokens.empty() || tokens.back()->type == TokenType::LPAREN || tokens.back()->type == TokenType::BIN_OP) {
+                if (tokens.empty() || tokens.back()->type == TokenType::LPAREN || tokens.back()->type == TokenType::BIN_OP
+                    || tokens.back()->type == TokenType::UNAR_OP) { 
                     is_unary = true;
                 }
             }
@@ -112,7 +113,10 @@ inline MyVector<std::shared_ptr<Token>> toPostfix(const MyVector<std::shared_ptr
             
             while (!op_stack.empty() && op_stack.top()->type != TokenType::LPAREN) {
                 auto stack_op = std::static_pointer_cast<Operator>(op_stack.top());
-                if (stack_op->priority >= current_op->priority) {
+                bool should_pop = (current_op->type == TokenType::UNAR_OP) 
+                    ? (stack_op->priority > current_op->priority)
+                    : (stack_op->priority >= current_op->priority);
+                if (should_pop) {
                     postfix.push_back(op_stack.top());
                     op_stack.pop();
                 } else {
