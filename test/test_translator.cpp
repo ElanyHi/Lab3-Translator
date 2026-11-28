@@ -38,6 +38,37 @@ TEST(TranslatorArithmetic, FloatingPointNumbers) {
     EXPECT_DOUBLE_EQ(calculate("0 / 5"), 0.0);
 }
 
+TEST(TranslatorPower, ExponentiationAndAssociativity) {
+    EXPECT_DOUBLE_EQ(calculate("2 ^ 3"), 8.0);
+    EXPECT_DOUBLE_EQ(calculate("5 ^ 0"), 1.0);
+    EXPECT_DOUBLE_EQ(calculate("0 ^ 5"), 0.0);
+    EXPECT_DOUBLE_EQ(calculate("9 ^ 0.5"), 3.0);
+    EXPECT_DOUBLE_EQ(calculate("2 ^ -3"), 0.125);
+    EXPECT_DOUBLE_EQ(calculate("2 * 3 ^ 2"), 18.0);
+    EXPECT_DOUBLE_EQ(calculate("(2 * 3) ^ 2"), 36.0);
+    EXPECT_DOUBLE_EQ(calculate("2 ^ 3 ^ 2"), 512.0);
+    EXPECT_DOUBLE_EQ(calculate("-2 ^ 2"), -4.0);
+    EXPECT_DOUBLE_EQ(calculate("(-2) ^ 2"), 4.0);
+}
+
+TEST(TranslatorConstantsAndFunctions, Constants) {
+    EXPECT_NEAR(calculate("PI"), 3.141592653589793, 1e-9);
+    EXPECT_NEAR(calculate("E"), 2.718281828459045, 1e-9);
+    EXPECT_NEAR(calculate("FI"), 1.618033988749895, 1e-9);
+    EXPECT_NEAR(calculate("2 * PI"), 6.283185307179586, 1e-9);
+    EXPECT_NEAR(calculate("FI ^ 2 - FI"), 1.0, 1e-9); 
+}
+
+TEST(TranslatorConstantsAndFunctions, ExpAndLog) { 
+    EXPECT_DOUBLE_EQ(calculate("exp(0)"), 1.0); 
+    EXPECT_NEAR(calculate("exp(1)"), 2.718281828459045, 1e-9);
+    EXPECT_NEAR(calculate("exp(-1) * E"), 1.0, 1e-9);
+    EXPECT_DOUBLE_EQ(calculate("log(2, 8)"), 3.0); 
+    EXPECT_DOUBLE_EQ(calculate("log(10, 100)"), 2.0);
+    EXPECT_DOUBLE_EQ(calculate("log(2, 3 + 5)"), 3.0);
+    EXPECT_NEAR(calculate("log(E, exp(5))"), 5.0, 1e-9); 
+} 
+
 
 TEST(TranslatorUnary, UnaryPlusAndMinus) {
     EXPECT_DOUBLE_EQ(calculate("-5"), -5.0);
@@ -101,7 +132,7 @@ TEST(TranslatorPipeline, TokenizeAndToPostfixStructure) {
 
 
 TEST(TranslatorErrors, LexicalErrors) {
-    EXPECT_THROW(calculate("2 ^ 3"), std::runtime_error);
+    EXPECT_THROW(calculate("2 $ 3"), std::runtime_error);
     EXPECT_THROW(calculate("2 & 3"), std::runtime_error);
     EXPECT_THROW(calculate("10 % 3"), std::runtime_error);
     EXPECT_THROW(calculate("a = 5"), std::runtime_error); 
@@ -122,6 +153,8 @@ TEST(TranslatorErrors, SyntaxAndParenthesesErrors) {
     EXPECT_THROW(calculate("()"), std::runtime_error);
     EXPECT_THROW(calculate("2 + ()"), std::runtime_error);
     EXPECT_THROW(calculate("(2 + )"), std::runtime_error);
+    EXPECT_THROW(calculate("2, 3"), std::runtime_error); 
+    EXPECT_THROW(calculate("(2, 3)"), std::runtime_error);
     EXPECT_THROW(calculate(""), std::runtime_error);
     EXPECT_THROW(calculate("   "), std::runtime_error);
 }
@@ -130,6 +163,14 @@ TEST(TranslatorErrors, EvaluationErrors) {
     EXPECT_THROW(calculate("10 / 0"), std::runtime_error);
     EXPECT_THROW(calculate("10 / (5 - 5)"), std::runtime_error);
     EXPECT_THROW(calculate("1 / (0.5 - 0.25 * 2)"), std::runtime_error);
+    EXPECT_THROW(calculate("0 ^ -1"), std::runtime_error);
+    EXPECT_THROW(calculate("log(1, 5)"), std::runtime_error);
+    EXPECT_THROW(calculate("log(-2, 8)"), std::runtime_error); 
+    EXPECT_THROW(calculate("log(2, -8)"), std::runtime_error); 
+    EXPECT_THROW(calculate("log(2, 0)"), std::runtime_error);
+    EXPECT_THROW(calculate("log(2)"), std::runtime_error);
+    EXPECT_THROW(calculate("log(1, 2, 3)"), std::runtime_error);
+    EXPECT_THROW(calculate("exp()"), std::runtime_error);
 
     EXPECT_THROW(calculate("x + 1"), std::runtime_error);
     std::map<std::string, double> vars = {{"a", 1.0}};
@@ -137,6 +178,8 @@ TEST(TranslatorErrors, EvaluationErrors) {
 
     EXPECT_THROW(calculate("2 + * 3"), std::runtime_error);
     EXPECT_THROW(calculate("2 +"), std::runtime_error);
+    EXPECT_THROW(calculate("2 ^"), std::runtime_error);
+    EXPECT_THROW(calculate("^ 2"), std::runtime_error);
     EXPECT_THROW(calculate("* 2"), std::runtime_error);
     EXPECT_THROW(calculate("2 3"), std::runtime_error);
     EXPECT_THROW(calculate("2x"), std::runtime_error); 

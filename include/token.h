@@ -2,7 +2,7 @@
 #include <string>
 #include <memory>
 
-enum class TokenType { NUMBER, VARIABLE, BIN_OP, UNAR_OP, LPAREN, RPAREN };
+enum class TokenType { NUMBER, VARIABLE, BIN_OP, UNAR_OP, LPAREN, RPAREN, FUNCTION, COMMA };
 
 class Token {
 public:
@@ -52,4 +52,10 @@ public:
 class Paren : public Token {
 public:
     Paren(TokenType t, std::string v) : Token(t, v) {}
+};
+
+// Функции
+class Function : public Token {
+public:
+    Function(std::string v) : Token(TokenType::FUNCTION, v) {}
 };

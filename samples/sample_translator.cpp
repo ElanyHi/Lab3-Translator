@@ -3,7 +3,8 @@
 #include "translator.h"
 
 bool isValidVarName(const std::string& name) {
-    if (name.empty() || name == "exit") {
+    if (name.empty() || name == "exit"
+        || name == "PI" || name == "E" || name == "FI" || name == "exp" || name == "log") {
         return false;
     }
     for (char c : name) {

@@ -4,6 +4,7 @@
 #include <memory>
 #include <cctype>
 #include <stdexcept>
+#include <cmath>
 
 #include "MyVector.h"
 #include "stack.h"
@@ -52,7 +53,11 @@ inline MyVector<std::shared_ptr<Token>> tokenize(const std::string& expr) {
                 var_name += expr[i++];
             }
             i--;
-            tokens.push_back(std::make_shared<Variable>(var_name));
+            if (var_name == "PI") tokens.push_back(std::make_shared<Number>("3.14159265358979323846"));
+            else if (var_name == "E") tokens.push_back(std::make_shared<Number>("2.71828182845904523536"));
+            else if (var_name == "FI") tokens.push_back(std::make_shared<Number>("1.61803398874989484820")); 
+            else if (var_name == "exp" || var_name == "log") tokens.push_back(std::make_shared<Function>(var_name));
+            else tokens.push_back(std::make_shared<Variable>(var_name)); 
             continue;
         }
 
@@ -64,12 +69,16 @@ inline MyVector<std::shared_ptr<Token>> tokenize(const std::string& expr) {
             tokens.push_back(std::make_shared<Paren>(TokenType::RPAREN,")"));
             continue;
         }
+        if (c == ',') {
+            tokens.push_back(std::make_shared<Token>(TokenType::COMMA, ","));
+            continue;
+        }   
 
-        if (c == '+' || c == '-' || c == '*' || c == '/') {
+        if (c == '+' || c == '-' || c == '*' || c == '/' || c == '^') {
             bool is_unary = false;
             if (c == '+' || c == '-') {
                 if (tokens.empty() || tokens.back()->type == TokenType::LPAREN || tokens.back()->type == TokenType::BIN_OP
-                    || tokens.back()->type == TokenType::UNAR_OP) { 
+                    || tokens.back()->type == TokenType::UNAR_OP || tokens.back()->type == TokenType::COMMA) {
                     is_unary = true;
                 }
             }
@@ -78,7 +87,7 @@ inline MyVector<std::shared_ptr<Token>> tokenize(const std::string& expr) {
                 tokens.push_back(std::make_shared<UnarOp>(std::string(1, c), 3));
             }
             else {
-                int priority = (c == '*' || c == '/') ? 2 : 1;
+                int priority = (c == '^') ? 4 : ((c == '*' || c == '/') ? 2 : 1);
                 tokens.push_back(std::make_shared<BinOp>(std::string(1, c), priority));
             }
             continue;
@@ -97,6 +106,16 @@ inline MyVector<std::shared_ptr<Token>> toPostfix(const MyVector<std::shared_ptr
         if (token->type == TokenType::NUMBER || token->type == TokenType::VARIABLE) {
             postfix.push_back(token);
         }
+        else if (token->type == TokenType::FUNCTION) {
+            op_stack.push(token);
+        } 
+        else if (token->type == TokenType::COMMA) {
+            while (!op_stack.empty() && op_stack.top()->type != TokenType::LPAREN) {
+                postfix.push_back(op_stack.top());
+                op_stack.pop();
+            }
+            if (op_stack.empty()) throw std::runtime_error("Syntax error: misplaced comma");
+        }
         else if (token->type == TokenType::LPAREN) {
             op_stack.push(token);
         }
@@ -107,20 +126,27 @@ inline MyVector<std::shared_ptr<Token>> toPostfix(const MyVector<std::shared_ptr
             }
             if (op_stack.empty()) throw std::runtime_error("Syntax error: mismatched parentheses");
             op_stack.pop();
+            if (!op_stack.empty() && op_stack.top()->type == TokenType::FUNCTION) {
+                postfix.push_back(op_stack.top());
+                op_stack.pop();
+            }
         }
         else if (token->type == TokenType::BIN_OP || token->type == TokenType::UNAR_OP) {
             auto current_op = std::static_pointer_cast<Operator>(token);
             
-            while (!op_stack.empty() && op_stack.top()->type != TokenType::LPAREN) {
-                auto stack_op = std::static_pointer_cast<Operator>(op_stack.top());
-                bool should_pop = (current_op->type == TokenType::UNAR_OP) 
-                    ? (stack_op->priority > current_op->priority)
-                    : (stack_op->priority >= current_op->priority);
-                if (should_pop) {
-                    postfix.push_back(op_stack.top());
-                    op_stack.pop();
-                } else {
-                    break;
+            if (current_op->type != TokenType::UNAR_OP) {
+                while (!op_stack.empty() && op_stack.top()->type != TokenType::LPAREN) {
+                    auto stack_op = std::static_pointer_cast<Operator>(op_stack.top());
+                    bool is_right_assoc = (current_op->type == TokenType::UNAR_OP || current_op->str_val == "^");
+                    bool should_pop = is_right_assoc 
+                        ? (stack_op->priority > current_op->priority)
+                        : (stack_op->priority >= current_op->priority);
+                    if (should_pop) {
+                        postfix.push_back(op_stack.top());
+                        op_stack.pop();
+                    } else {
+                        break;
+                    }
                 }
             }
             op_stack.push(token); 
@@ -159,6 +185,22 @@ inline double evaluatePostfix(const MyVector<std::shared_ptr<Token>>& postfix, c
             if (token->str_val == "-") calculator_stack.push(-val);
             else if (token->str_val == "+") calculator_stack.push(val);
         } 
+        else if (token->type == TokenType::FUNCTION) { 
+            if (token->str_val == "exp") { 
+                if (calculator_stack.empty()) throw std::runtime_error("Evaluation error: missing argument for exp"); 
+                double val = calculator_stack.top(); calculator_stack.pop();
+                calculator_stack.push(std::exp(val)); 
+            } 
+            else if (token->str_val == "log") {
+                if (calculator_stack.size() < 2) throw std::runtime_error("Evaluation error: log requires 2 arguments");
+                double b = calculator_stack.top(); calculator_stack.pop(); // arg
+                double a = calculator_stack.top(); calculator_stack.pop(); // osn
+                if (a <= 0 || a == 1 || b <= 0) { //ODZ
+                    throw std::runtime_error("Evaluation error: invalid arguments for log");
+                }
+                calculator_stack.push(std::log(b) / std::log(a));
+            }
+        }               
         else if (token->type == TokenType::BIN_OP) {
             if (calculator_stack.size() < 2) throw std::runtime_error("Evaluation error: missing operands");
             double right = calculator_stack.top(); calculator_stack.pop();
@@ -171,6 +213,13 @@ inline double evaluatePostfix(const MyVector<std::shared_ptr<Token>>& postfix, c
                 if (right == 0) throw std::runtime_error("Evaluation error: division by zero");
                 calculator_stack.push(left / right);
             }
+            else if (token->str_val == "^") {
+                if (left == 0 && right < 0) {
+                    throw std::runtime_error("Evaluation error: division by zero in power");
+                }
+                calculator_stack.push(std::pow(left, right));
+            }
+
         }
     }
 
