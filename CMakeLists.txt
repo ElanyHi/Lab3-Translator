@@ -19,3 +19,8 @@ endif()
 
 enable_testing()
 add_subdirectory(test)
+
+add_executable(sample_translator samples/sample_translator.cpp)
+
+add_executable(win_translator WIN32 samples/win_translator.cpp)
+target_include_directories(win_translator PRIVATE include)
