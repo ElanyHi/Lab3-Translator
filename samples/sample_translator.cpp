@@ -3,14 +3,13 @@
 #include "translator.h"
 
 bool isValidVarName(const std::string& name) {
-    if (name.empty() || name == "exit"
-        || name == "PI" || name == "E" || name == "FI" || name == "exp" || name == "log") {
+    if (name.empty() || name == "exit" ||
+        name == "PI" || name == "E" || name == "FI" ||
+        name == "exp" || name == "log" || name == "sin") {
         return false;
     }
     for (char c : name) {
-        if (!std::isalpha(static_cast<unsigned char>(c))) {
-            return false;
-        }
+        if (!std::isalpha(static_cast<unsigned char>(c))) return false;
     }
     return true;
 }

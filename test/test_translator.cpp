@@ -229,3 +229,19 @@ TEST(TranslatorStress, ManyUnaryOperators) {
 
     EXPECT_DOUBLE_EQ(calculate(expr), 7.0);
 }
+
+TEST(TranslatorTest, SinFunction) {
+    EXPECT_NEAR(calculate("sin(0)"), 0.0, 1e-9);
+    EXPECT_NEAR(calculate("sin(PI / 2)"), 1.0, 1e-9);
+    EXPECT_NEAR(calculate("sin(PI)"), 0.0, 1e-9);
+    EXPECT_NEAR(calculate("sin(-PI / 2)"), -1.0, 1e-9);
+    EXPECT_NEAR(calculate("2 * sin(PI / 6) + 1"), 2.0, 1e-9);
+}
+
+TEST(TranslatorTest, PowerNaNAndDomainErrors) {
+    EXPECT_THROW(calculate("(-1)^(-1/2)"), std::runtime_error);
+    EXPECT_THROW(calculate("(-1)^(1/2)"), std::runtime_error);
+    EXPECT_THROW(calculate("(-4)^0.5"), std::runtime_error);
+    EXPECT_THROW(calculate("0^(-1)"), std::runtime_error);
+    EXPECT_THROW(calculate("exp(1000)"), std::runtime_error);
+}

@@ -17,7 +17,8 @@ HWND hEditExpr, hEditRpn, hEditRes, hEditVars;
 
 bool isValidVarName(const std::string& name) {
     if (name.empty() || name == "exit" ||
-        name == "PI" || name == "E" || name == "FI" || name == "exp" || name == "log") {
+        name == "PI" || name == "E" || name == "FI" ||
+        name == "exp" || name == "log" || name == "sin") {
         return false;
     }
     for (char c : name) {
